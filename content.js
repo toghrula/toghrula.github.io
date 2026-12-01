@@ -53,12 +53,7 @@ const SITE = {
   ],
 
   /* ---------- News (short, newest first; keep 3–5 items) ---------- */
-  news: [
-    { when: "Jan 2027", text: "Presenting at the AFA PhD Poster Session." },
-    { when: "Dec 2026", text: "Serving as session chair and discussant at the FMA Asia & Pacific Conference in Auckland, where I also present “When AI Reads Financial Statements.”" },
-    { when: "Dec 2026", text: "“When AI Reads Financial Statements” will also be presented by my co-authors at the Massey Sustainable Finance Conference (Queenstown) and the New Zealand Finance Meeting (Auckland)." },
-    { when: "2026",     text: "Received the Mark Diamond Research Grant ($4,000), University at Buffalo." },
-  ],
+  news: [],
 
   /* ---------- Research ---------- */
   // "id" links a paper to its talks below. status: "Working Paper", "Under Review",
