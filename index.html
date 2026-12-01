@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Toghrul Aghbabali — Finance PhD, University at Buffalo</title>
-<meta name="description" content="Toghrul Aghbabali is a PhD candidate in Finance at the University at Buffalo. Research on market microstructure, generative AI in finance, and retail trading.">
+<meta name="description" content="Toghrul Aghbabali is a PhD student in Finance at the University at Buffalo. Research on market microstructure, generative AI in finance, and retail trading.">
 <meta property="og:title" content="Toghrul Aghbabali">
 <meta property="og:description" content="PhD Candidate in Finance, University at Buffalo. Market microstructure · Generative AI in finance · Retail trading.">
 <meta property="og:type" content="website">
@@ -16,6 +16,7 @@
 </head>
 <body>
 
+<a class="skip" href="#main">Skip to content</a>
 <nav class="nav" aria-label="Site">
   <div class="wrap">
     <a class="brand" href="#top" id="brand"></a>
@@ -23,7 +24,8 @@
     <ul id="menu">
       <li><a href="#about">About</a></li>
       <li><a href="#research">Research</a></li>
-      <li><a href="#presentations">Talks</a></li>
+      <li><a href="#talks">Talks</a></li>
+      <li><a href="#awards">Awards</a></li>
       <li><a href="#teaching">Teaching</a></li>
       <li><a href="#education">Education</a></li>
       <li><a href="#more">More</a></li>
@@ -51,28 +53,41 @@
   </div>
 </header>
 
-<main>
+<main id="main">
   <section id="about">
     <div class="wrap section-head">
       <h2>About</h2>
-      <div class="section-body">
-        <div class="lead" id="about-text"></div>
-        <ul class="tags" id="interests"></ul>
+      <div class="section-body about-grid">
+        <div>
+          <div class="lead" id="about-text"></div>
+          <ul class="tags" id="interests"></ul>
+        </div>
+        <aside class="news" id="news-box">
+          <h3>News</h3>
+          <ul id="news"></ul>
+        </aside>
       </div>
     </div>
   </section>
 
-  <section id="research">
+  <section id="research" class="alt">
     <div class="wrap section-head">
       <h2>Research</h2>
       <div class="section-body" id="papers"></div>
     </div>
   </section>
 
-  <section id="presentations">
+  <section id="talks">
     <div class="wrap section-head">
-      <h2>Presentations &amp; Conferences</h2>
-      <div class="section-body"><ul class="yl" id="talks"></ul></div>
+      <h2>Talks &amp; Conferences</h2>
+      <div class="section-body talk-groups" id="talk-groups"></div>
+    </div>
+  </section>
+
+  <section id="awards" class="alt">
+    <div class="wrap section-head">
+      <h2>Honors, Awards &amp; Grants</h2>
+      <div class="section-body"><ul class="yl" id="awards-list"></ul></div>
     </div>
   </section>
 
@@ -90,13 +105,6 @@
     </div>
   </section>
 
-  <section id="awards">
-    <div class="wrap section-head">
-      <h2>Honors &amp; Awards</h2>
-      <div class="section-body"><ul class="yl" id="awards-list"></ul></div>
-    </div>
-  </section>
-
   <section id="experience">
     <div class="wrap section-head">
       <h2>Experience</h2>
@@ -104,9 +112,9 @@
     </div>
   </section>
 
-  <section id="more">
+  <section id="more" class="alt">
     <div class="wrap section-head">
-      <h2>Additional</h2>
+      <h2>Outreach &amp; More</h2>
       <div class="section-body grid2" id="more-grid"></div>
     </div>
   </section>
@@ -188,28 +196,63 @@
     } else { prev.remove(); next.remove(); dots.remove(); }
   }
 
-  // ---- about ----
+  // ---- helpers for dated items ----
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const now = new Date(), nowKey = now.getFullYear() * 100 + now.getMonth() + 1;
+  const dkey = (d) => { const [y, m] = String(d || "").split("-").map(Number); return (y || 0) * 100 + (m || 0); };
+  const dfmt = (d) => { const [y, m] = String(d || "").split("-"); return m ? `${MONTHS[+m - 1]} ${y}` : (y || ""); };
+  const upcoming = (d) => dkey(d) >= nowKey;
+  const paperById = Object.fromEntries((SITE.papers || []).filter(p => p.id).map(p => [p.id, p]));
+  const shortTitle = (t) => String(t || "").split(":")[0];
+
+  // ---- about + news ----
   $("about-text").innerHTML = list(SITE.about, p => `<p>${p}</p>`);
   $("interests").innerHTML = list(SITE.interests, i => `<li>${esc(i)}</li>`);
+  if ((SITE.news || []).length) $("news").innerHTML = list(SITE.news, n => `<li><span class="when">${esc(n.when)}</span><span>${n.text}</span></li>`);
+  else { $("news-box").remove(); document.querySelector(".about-grid").classList.add("solo"); }
 
   // ---- research ----
+  const allTalks = [
+    ...(SITE.presentations || []).map(t => ({ ...t, by: "me" })),
+    ...(SITE.coauthorPresentations || []).map(t => ({ ...t, by: "co" })),
+  ].sort((x, y) => dkey(y.date) - dkey(x.date));
+
   $("papers").innerHTML = list(SITE.papers, p => {
     const title = p.ssrn ? `<a href="${esc(p.ssrn)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title);
     const meta = [p.coauthors, p.journal, p.date].filter(Boolean).map(esc).join('<span class="sep">·</span>');
+    const talks = allTalks.filter(t => t.paper && t.paper === p.id);
+    const talkHtml = talks.length ? `<div class="ptalks"><span class="lbl">Presentations</span><ul>${list(talks, t =>
+      `<li>${esc(t.venue)}${t.note ? ` (${esc(t.note)})` : ""}, ${esc(dfmt(t.date))}${t.by === "co" ? ` <span class="by">by co-author</span>` : ""}${upcoming(t.date) ? ` <span class="up">Upcoming</span>` : ""}</li>`)}</ul></div>` : "";
     return `<article class="paper">
-      <h3>${title}${p.status ? `<span class="status">${esc(p.status)}</span>` : ""}</h3>
+      <div class="ptop">${p.status ? `<span class="status">${esc(p.status)}</span>` : ""}</div>
+      <h3>${title}</h3>
       <div class="meta">${meta}</div>
       ${p.award ? `<div class="award">${esc(p.award)}</div>` : ""}
-      ${p.abstract ? `<details class="abs"><summary>Abstract</summary><p>${esc(p.abstract)}</p></details>` : ""}
+      ${talkHtml}
       ${(p.notes || []).length ? `<ul class="notes">${list(p.notes, n => `<li>${n}</li>`)}</ul>` : ""}
+      ${p.abstract ? `<details class="abs"><summary>Abstract</summary><p>${esc(p.abstract)}</p></details>` : ""}
       ${p.ssrn || p.pdf ? `<div class="plinks">${p.ssrn ? `<a href="${esc(p.ssrn)}" target="_blank" rel="noopener">SSRN</a>` : ""}${p.pdf ? `<a href="${esc(p.pdf)}" target="_blank" rel="noopener">PDF</a>` : ""}</div>` : ""}
     </article>`;
   });
 
-  // ---- talks / awards ----
-  const yearList = (arr) => list(arr, x => `<li><span class="yr">${esc(x.year)}</span><span>${x.text}</span></li>`);
-  $("talks").innerHTML = yearList(SITE.presentations);
-  $("awards-list").innerHTML = yearList(SITE.awards);
+  // ---- talks ----
+  const talkItem = (t) => {
+    const p = paperById[t.paper];
+    const venue = t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.venue)}</a>` : esc(t.venue);
+    return `<li>
+      <span class="yr">${esc(dfmt(t.date))}${upcoming(t.date) ? `<span class="up">Upcoming</span>` : ""}</span>
+      <span>${t.role ? `<span class="role">${esc(t.role)}</span> · ` : ""}${venue}${t.place ? `<span class="place">, ${esc(t.place)}</span>` : ""}${t.note ? ` <span class="note">(${esc(t.note)})</span>` : ""}
+      ${p ? `<span class="ptitle">${esc(shortTitle(p.title))}</span>` : ""}</span>
+    </li>`;
+  };
+  const group = (h, sub, arr) => (arr || []).length ? `<div class="tgroup"><h3>${h}</h3>${sub ? `<p class="gsub">${sub}</p>` : ""}<ul class="yl">${list([...arr].sort((x, y) => dkey(y.date) - dkey(x.date)), talkItem)}</ul></div>` : "";
+  $("talk-groups").innerHTML =
+    group("Conference Presentations", "", SITE.presentations) +
+    group("Session Chair &amp; Discussant", "", SITE.discussant) +
+    group("Presented by Co-authors", "Joint papers presented by my co-authors", SITE.coauthorPresentations);
+
+  // ---- awards ----
+  $("awards-list").innerHTML = list(SITE.awards, x => `<li><span class="yr">${esc(x.year)}</span><span>${x.kind ? `<span class="kind k-${esc(String(x.kind).toLowerCase())}">${esc(x.kind)}</span>` : ""}${x.text}</span></li>`);
 
   // ---- teaching ----
   $("teaching-list").innerHTML = list(SITE.teaching, t => `<div class="entry">
@@ -236,20 +279,20 @@
   const block = (h, arr, fn) => (arr || []).length ? `<div><h3>${h}</h3><ul>${list(arr, fn)}</ul></div>` : "";
   $("more-grid").innerHTML =
     list(SITE.programs || [], p => `<div class="program">
-      ${p.image ? `<figure>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">` : ""}<img src="${esc(p.image)}" alt="${esc(p.caption || p.title)}" loading="lazy">${p.url ? "</a>" : ""}${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>` : ""}
       <div>
-        <h3>Programs &amp; Outreach</h3>
+        <h3>Outreach</h3>
         <h4>${esc(p.title)}</h4>
-        <div class="sub">${esc(p.role)}${p.year ? `<span class="sep">·</span>${esc(p.year)}` : ""}</div>
-        <div class="sub">${esc(p.org)}${p.place ? ", " + esc(p.place) : ""}</div>
+        <div class="sub">${esc(p.org)}${p.place ? ", " + esc(p.place) : ""}${p.year ? `<span class="sep">·</span>${esc(p.year)}` : ""}</div>
+        ${p.role ? `<div class="sub myrole">${esc(p.role)}</div>` : ""}
         ${p.text ? `<p>${esc(p.text)}</p>` : ""}
         ${p.url ? `<a class="plink" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.linkLabel || "Learn more")}&nbsp;→</a>` : ""}
       </div>
+      ${p.image ? `<figure>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">` : ""}<img src="${esc(p.image)}" alt="${esc(p.caption || p.title)}" loading="lazy">${p.url ? "</a>" : ""}${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>` : ""}
     </div>`) +
     block("Writing &amp; Media", SITE.media, m => `<li class="media"><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.text)}</a><span class="outlet">${esc(m.outlet)}</span></li>`) +
+    block("Service &amp; Activities", SITE.service, s => `<li>${esc(s)}</li>`) +
     block("Professional Memberships", SITE.memberships, s => `<li>${esc(s)}</li>`) +
     block("Certifications", SITE.certifications, s => `<li>${esc(s)}</li>`) +
-    block("Service &amp; Leadership", SITE.service, s => `<li>${esc(s)}</li>`) +
     ((SITE.skills||[]).length ? `<div><h3>Technical Skills</h3><ul class="tags" style="margin-top:0">${list(SITE.skills, s => `<li>${esc(s)}</li>`)}</ul></div>` : "") +
     ((SITE.hobbies||[]).length ? `<div><h3>Outside Work</h3><ul class="tags" style="margin-top:0">${list(SITE.hobbies, s => `<li>${esc(s)}</li>`)}</ul></div>` : "");
   $("more-grid").querySelectorAll(".media").forEach(li => li.parentElement.classList.add("media"));
